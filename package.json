@@ -34,7 +34,8 @@
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "discover": "node dist/cli.js",
-    "prepublishOnly": "npm run lint && npm test && npm run build"
+    "prepublishOnly": "npm run lint && npm test && npm run build",
+    "prepare": "npm run build"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
@@ -42,5 +43,13 @@
     "rimraf": "^6.0.1",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lebettega/homebridge-iaqualink-homekit.git"
+  },
+  "homepage": "https://github.com/lebettega/homebridge-iaqualink-homekit#readme",
+  "bugs": {
+    "url": "https://github.com/lebettega/homebridge-iaqualink-homekit/issues"
   }
 }

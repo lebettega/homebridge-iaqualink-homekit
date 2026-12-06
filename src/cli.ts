@@ -8,17 +8,30 @@
  *   ... npx iaqualink-discover --set aux_1 on     # toggle a device
  */
 import { createInterface } from 'node:readline/promises';
+import { Writable } from 'node:stream';
 
 import { AqualinkClient } from './api/client.js';
 import { IaquaSystem, SUPPORTED_DEVICE_TYPES } from './api/iaqua.js';
 import { isDefaultAuxName } from './settings.js';
 
-async function prompt(question: string): Promise<string> {
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
+async function prompt(question: string, hidden = false): Promise<string> {
+  const output = new Writable({
+    write(chunk, _enc, cb) {
+      // While hidden, show the question but not what is typed.
+      if (!hidden || String(chunk).startsWith(question)) {
+        process.stdout.write(chunk);
+      }
+      cb();
+    },
+  });
+  const rl = createInterface({ input: process.stdin, output, terminal: process.stdin.isTTY });
   try {
     return (await rl.question(question)).trim();
   } finally {
     rl.close();
+    if (hidden) {
+      process.stdout.write('\n');
+    }
   }
 }
 
@@ -28,7 +41,7 @@ async function main(): Promise<void> {
   const setIdx = args.indexOf('--set');
 
   const username = process.env.AQUALINK_USERNAME || (await prompt('iAquaLink email: '));
-  const password = process.env.AQUALINK_PASSWORD || (await prompt('iAquaLink password: '));
+  const password = process.env.AQUALINK_PASSWORD || (await prompt('iAquaLink password: ', true));
   const debug = args.includes('--debug');
   const client = new AqualinkClient(username, password, {
     debug: (m) => debug && console.error(`[debug] ${m}`),

@@ -46,14 +46,17 @@ node dist/cli.js --raw                 # dump the raw API responses (useful for 
 
 ## 2. Install into Homebridge
 
-From this folder on the Homebridge machine:
+**Raspberry Pi:** follow [docs/RASPBERRY_PI.md](docs/RASPBERRY_PI.md) for step-by-step install, configuration,
+updates and troubleshooting.
+
+Short version, on the Homebridge machine:
 
 ```bash
-npm install && npm run build && npm link
-cd ~/.homebridge && npm link homebridge-iaqualink-homekit
+cd /var/lib/homebridge          # your Homebridge storage folder (~/.homebridge on manual installs)
+npm install --save github:lebettega/homebridge-iaqualink-homekit
 ```
 
-Then add the platform in the Homebridge UI (the settings form is generated from `config.schema.json`) or in `config.json`:
+Then set the platform up in the Homebridge UI (the settings form comes from `config.schema.json`) or in `config.json`:
 
 ```json
 {
