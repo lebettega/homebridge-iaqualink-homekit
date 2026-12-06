@@ -13,10 +13,12 @@
     "dist",
     "config.schema.json",
     "NOTICE",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "keywords": [
     "homebridge-plugin",
+    "supports-hap",
     "homekit",
     "iaqualink",
     "aqualink",
@@ -26,7 +28,7 @@
     "spa"
   ],
   "engines": {
-    "node": "^20.18.0 || ^22.10.0 || ^24.0.0",
+    "node": "^22.10.0 || ^24.0.0 || ^26.0.0",
     "homebridge": "^1.8.0 || ^2.0.0"
   },
   "scripts": {
@@ -39,7 +41,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
-    "homebridge": "^1.8.0",
+    "homebridge": "^2.5.1",
     "rimraf": "^6.0.1",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"
@@ -51,5 +53,10 @@
   "homepage": "https://github.com/lebettega/homebridge-iaqualink-homekit#readme",
   "bugs": {
     "url": "https://github.com/lebettega/homebridge-iaqualink-homekit/issues"
+  },
+  "author": "lebettega",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

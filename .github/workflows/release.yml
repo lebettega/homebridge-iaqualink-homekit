@@ -1,0 +1,33 @@
+name: Publish to npm
+
+# Create a GitHub release (tag vX.Y.Z matching package.json "version") and this
+# publishes that version to npm with provenance.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write # npm trusted publishing + provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@latest # trusted publishing needs npm >= 11.5.1
+      - name: Check tag matches package.json
+        run: |
+          v=$(node -p "require('./package.json').version")
+          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "Tag ${GITHUB_REF_NAME} != package.json v$v"; exit 1; }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm publish
+        env:
+          # Only needed until npm trusted publishing is set up for this package.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

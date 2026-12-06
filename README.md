@@ -46,6 +46,9 @@ node dist/cli.js --raw                 # dump the raw API responses (useful for 
 
 ## 2. Install into Homebridge
 
+**Easiest:** in the Homebridge UI open **Plugins**, search for **iaqualink homekit** and click **Install**. (Once the
+plugin is published to npm.)
+
 **Raspberry Pi:** follow [docs/RASPBERRY_PI.md](docs/RASPBERRY_PI.md) for step-by-step install, configuration,
 updates and troubleshooting.
 

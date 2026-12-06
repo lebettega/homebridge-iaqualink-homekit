@@ -12,7 +12,7 @@ Pick one:
 - **SSH**: `ssh pi@homebridge.local` (your username may differ), then run `sudo hb-shell`. This drops you into
   `/var/lib/homebridge` as the `homebridge` user with Homebridge's own Node/npm.
 
-Check Node (needs 20.18 or newer; the Homebridge image ships 22):
+Check Node (needs 22 or newer; current Homebridge images ship 22 or 24):
 
 ```bash
 node -v
