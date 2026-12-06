@@ -1,0 +1,46 @@
+{
+  "name": "homebridge-iaqualink-homekit",
+  "displayName": "iAquaLink (Jandy) for HomeKit",
+  "version": "0.1.0",
+  "description": "Homebridge plugin exposing Jandy iAquaLink pool & spa controllers (pumps, heaters, lights, aux, OneTouch) to Apple HomeKit.",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "iaqualink-discover": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "config.schema.json",
+    "NOTICE",
+    "README.md"
+  ],
+  "keywords": [
+    "homebridge-plugin",
+    "homekit",
+    "iaqualink",
+    "aqualink",
+    "jandy",
+    "zodiac",
+    "pool",
+    "spa"
+  ],
+  "engines": {
+    "node": "^20.18.0 || ^22.10.0 || ^24.0.0",
+    "homebridge": "^1.8.0 || ^2.0.0"
+  },
+  "scripts": {
+    "build": "rimraf dist && tsc -p tsconfig.build.json",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "discover": "node dist/cli.js",
+    "prepublishOnly": "npm run lint && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "homebridge": "^1.8.0",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

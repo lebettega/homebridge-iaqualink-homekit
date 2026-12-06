@@ -1,0 +1,103 @@
+# homebridge-iaqualink-homekit
+
+Control a **Jandy iAquaLink** pool/spa system from **Apple Home / Siri** via Homebridge.
+
+A TypeScript port of the protocol used by Home Assistant's
+[`iaqualink`](https://github.com/home-assistant/core/tree/dev/homeassistant/components/iaqualink)
+integration (library: [`flz/iaqualink-py`](https://github.com/flz/iaqualink-py)).
+
+> **How it connects:** iAquaLink has no local API. The iAquaLink module on your
+> network only talks to the Zodiac cloud, and the iPhone app, Home Assistant and
+> this plugin all go through that cloud. You need internet access and your
+> iAquaLink account. If you want control that works only on your local network,
+> see [Local alternative](#local-alternative-aqualinkd).
+
+## What shows up in HomeKit
+
+| iAquaLink | HomeKit |
+|---|---|
+| Pool / Spa heater + set point + water temp | **Thermostat** (Off / Heat, target temp, current temp) |
+| Pool pump, Spa (pump/valves), Solar heater | **Switch** |
+| Aux circuits | **Switch**, or **Lightbulb** if it is a light (dimmable lights get 25% brightness steps) |
+| OneTouch scenes (All Off, Spa Mode, …) | **Switch** |
+| Air temperature (and water temp with no heater) | **Temperature Sensor** |
+
+Notes:
+- The panel blanks the water temperature when the pump is off; the plugin keeps showing the last reading.
+- Aux circuits that still have factory names (`Aux3`, `Aux V1`, `Extra Aux`) are hidden by default.
+- Turning a colour light on selects its first colour, as Home Assistant does. Choosing a colour is not supported yet.
+- Only `iaqua` controllers (AquaLink RS/PDA panels with an iAquaLink 2.0/3.0 module) are supported for now. Other
+  device types (eXO, iQPump, heat pumps, robots) are logged and skipped.
+
+## 1. Check your account first (no Homebridge needed)
+
+```bash
+npm install && npm run build
+AQUALINK_USERNAME='you@example.com' AQUALINK_PASSWORD='…' node dist/cli.js
+```
+
+This logs in, then lists your controllers (with their **type**), temperatures, aux circuits and OneTouch scenes, and
+what will be hidden. You can also try a command:
+
+```bash
+node dist/cli.js --set aux_1 on        # or pool_pump / spa_heater / onetouch_2 …
+node dist/cli.js --raw                 # dump the raw API responses (useful for bug reports)
+```
+
+## 2. Install into Homebridge
+
+From this folder on the Homebridge machine:
+
+```bash
+npm install && npm run build && npm link
+cd ~/.homebridge && npm link homebridge-iaqualink-homekit
+```
+
+Then add the platform in the Homebridge UI (the settings form is generated from `config.schema.json`) or in `config.json`:
+
+```json
+{
+  "platform": "IAquaLinkHomeKit",
+  "name": "iAquaLink",
+  "username": "you@example.com",
+  "password": "…",
+  "pollInterval": 30,
+  "exclude": ["aux_3", "Sheer Dscnts"]
+}
+```
+
+| Option | Default | |
+|---|---|---|
+| `pollInterval` | 30 | Seconds between cloud polls (minimum 15). Backs off automatically if the cloud rate-limits. |
+| `exposeAirTemperature` | true | |
+| `exposeOneTouch` | true | |
+| `hideDefaultAuxNames` | true | Hide circuits still called `Aux3`, `Aux V1`, … |
+| `exclude` | [] | Device keys or names to hide (the CLI lists them) |
+| `serials` | [] | Only these controllers, if the account has several |
+
+## Development
+
+```bash
+npm test          # unit tests against real captured API responses
+npm run lint      # type-check
+npm run build
+```
+
+Layout:
+
+- `src/api/client.ts`: login, token refresh, signed device list
+- `src/api/iaqua.ts`: the pool/spa controller: parsing screens and sending commands
+- `src/platform.ts`: Homebridge discovery, accessory lifecycle, polling
+- `src/accessories.ts`: HomeKit service mappings
+- `src/cli.ts`: the stand-alone discovery tool
+
+## Local alternative: AqualinkD
+
+If you want control that never leaves your network, [AqualinkD](https://github.com/aqualinkd/AqualinkD) talks straight
+to the AquaLink panel over its RS-485 bus. It needs a small USB RS-485 adapter wired to the panel, usually on a
+Raspberry Pi. It has its own Homebridge plugin (`homebridge-aqualinkd`). This plugin needs no extra hardware.
+
+## Credits
+
+Protocol knowledge comes from [iaqualink-py](https://github.com/flz/iaqualink-py) by Florent Thoumie (BSD-3-Clause).
+See `NOTICE`. This project is not affiliated with Zodiac, Fluidra or Jandy.

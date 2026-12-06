@@ -1,0 +1,75 @@
+{
+  "pluginAlias": "IAquaLinkHomeKit",
+  "pluginType": "platform",
+  "singular": true,
+  "headerDisplay": "Use the same email and password you use in the iAquaLink iPhone app. The plugin talks to the iAquaLink cloud, exactly like the app does.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "title": "Name",
+        "type": "string",
+        "default": "iAquaLink",
+        "required": true
+      },
+      "username": {
+        "title": "iAquaLink email",
+        "type": "string",
+        "format": "email",
+        "required": true
+      },
+      "password": {
+        "title": "iAquaLink password",
+        "type": "string",
+        "required": true,
+        "x-schema-form": { "type": "password" }
+      },
+      "pollInterval": {
+        "title": "Poll interval (seconds)",
+        "type": "integer",
+        "default": 30,
+        "minimum": 15,
+        "description": "How often to fetch state from the cloud. Lower values risk rate limiting."
+      },
+      "exposeAirTemperature": {
+        "title": "Show air temperature sensor",
+        "type": "boolean",
+        "default": true
+      },
+      "exposeOneTouch": {
+        "title": "Show OneTouch scenes as switches",
+        "type": "boolean",
+        "default": true
+      },
+      "hideDefaultAuxNames": {
+        "title": "Hide unlabeled aux circuits",
+        "type": "boolean",
+        "default": true,
+        "description": "Hide circuits still named \"Aux3\", \"Aux V1\", \"Extra Aux\", etc."
+      },
+      "exclude": {
+        "title": "Hide these devices",
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "Device keys (aux_3, pool_pump, onetouch_1) or names (Cleaner). Run iaqualink-discover to list them."
+      },
+      "serials": {
+        "title": "Only these controllers (serial numbers)",
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "Leave empty to include every controller on the account."
+      }
+    }
+  },
+  "layout": [
+    "name",
+    "username",
+    "password",
+    {
+      "type": "fieldset",
+      "title": "Advanced",
+      "expandable": true,
+      "items": ["pollInterval", "exposeAirTemperature", "exposeOneTouch", "hideDefaultAuxNames", "exclude", "serials"]
+    }
+  ]
+}
