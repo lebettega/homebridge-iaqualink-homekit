@@ -1,33 +1,68 @@
-name: Publish to npm
+name: Release
 
-# Create a GitHub release (tag vX.Y.Z matching package.json "version") and this
-# publishes that version to npm with provenance.
+# Push a tag matching package.json's version (e.g. v0.1.0) to:
+#  1. create the GitHub release, with notes taken from CHANGELOG.md
+#  2. publish that version to npm (skipped until npm access is set up)
 on:
-  release:
-    types: [published]
-
-permissions:
-  contents: read
-  id-token: write # npm trusted publishing + provenance
+  push:
+    tags: ['v*']
 
 jobs:
-  publish:
+  github-release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          registry-url: https://registry.npmjs.org
-      - run: npm install -g npm@latest # trusted publishing needs npm >= 11.5.1
       - name: Check tag matches package.json
         run: |
           v=$(node -p "require('./package.json').version")
-          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "Tag ${GITHUB_REF_NAME} != package.json v$v"; exit 1; }
-      - run: npm ci
-      - run: npm run lint
-      - run: npm test
-      - run: npm publish
+          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "::error::Tag ${GITHUB_REF_NAME} != package.json v$v"; exit 1; }
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          # The "## <version>" section, up to the next "## " heading.
+          awk -v v="$v" '$0 ~ "^## "v"( |$)" {f=1; next} /^## / && f {exit} f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "::error::No '## $v' section in CHANGELOG.md"; exit 1; }
+          cat notes.md
+      - name: Create GitHub release
         env:
-          # Only needed until npm trusted publishing is set up for this package.
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            && gh release edit "$GITHUB_REF_NAME" --notes-file notes.md \
+            || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+
+  npm-publish:
+    needs: github-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing + provenance
+    steps:
+      - name: Is npm publishing set up?
+        id: check
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          TRUSTED: ${{ vars.NPM_TRUSTED_PUBLISHING }}
+        run: |
+          if [ -n "$NPM_TOKEN" ] || [ "$TRUSTED" = "true" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping npm publish: add an NPM_TOKEN secret, or set up npm trusted publishing and the repo variable NPM_TRUSTED_PUBLISHING=true."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.publish == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.publish == 'true'
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - if: steps.check.outputs.publish == 'true'
+        run: npm install -g npm@latest # trusted publishing needs npm >= 11.5.1
+      - if: steps.check.outputs.publish == 'true'
+        run: npm ci && npm run lint && npm test
+      - if: steps.check.outputs.publish == 'true'
+        run: npm publish
+        env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

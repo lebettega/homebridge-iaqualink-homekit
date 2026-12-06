@@ -97,6 +97,16 @@ Layout:
 - `src/accessories.ts`: HomeKit service mappings
 - `src/cli.ts`: the stand-alone discovery tool
 
+## Releasing
+
+1. Add a `## X.Y.Z (date)` section at the top of `CHANGELOG.md`.
+2. Bump the version and tag it: `npm version X.Y.Z` (commits `package.json` and creates the `vX.Y.Z` tag).
+3. `git push origin main --follow-tags`
+
+The **Release** workflow then creates the GitHub release with the changelog section as its notes, and publishes to
+npm. npm publishing is skipped until either an `NPM_TOKEN` repository secret exists, or npm trusted publishing is set
+up for `release.yml` and the repository variable `NPM_TRUSTED_PUBLISHING` is `true`.
+
 ## Local alternative: AqualinkD
 
 If you want control that never leaves your network, [AqualinkD](https://github.com/aqualinkd/AqualinkD) talks straight
