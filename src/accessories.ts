@@ -16,7 +16,11 @@ export type DeviceSpec =
 export interface AccessoryContext {
   serial: string;
   spec: DeviceSpec;
+  /** Last live reading in °C, kept across restarts (the panel blanks water temp when the pump is off). */
+  lastTempC?: number;
 }
+
+type TempKey = 'pool_temp' | 'spa_temp' | 'air_temp';
 
 export interface DeviceHandler {
   /** Push the latest cached state to HomeKit. */
@@ -41,6 +45,33 @@ abstract class BaseHandler implements DeviceHandler {
   }
 
   abstract update(): void;
+
+  /**
+   * Temperature in °C for HomeKit. Order of preference: live reading, last
+   * reading this run, last reading saved before a restart, and for water
+   * with no reading ever, air temperature (HomeKit needs some number).
+   */
+  protected readTemp(key: TempKey): number {
+    const unit = this.system.tempUnit;
+    const ctx = this.accessory.context;
+    if (this.system.temperatureIsLive(key)) {
+      const c = toCelsius(this.system.temperature(key)!, unit);
+      if (ctx.lastTempC !== c) {
+        ctx.lastTempC = c;
+        this.platform.api.updatePlatformAccessories([this.accessory]);
+      }
+      return c;
+    }
+    const t = this.system.temperature(key);
+    if (t !== undefined) {
+      return toCelsius(t, unit);
+    }
+    if (ctx.lastTempC !== undefined) {
+      return ctx.lastTempC;
+    }
+    const air = key === 'air_temp' ? undefined : this.system.temperature('air_temp');
+    return air === undefined ? 0 : toCelsius(air, unit);
+  }
 
   /** Throws "No Response" to HomeKit when the controller is offline. */
   protected ensureOnline(): void {
@@ -158,8 +189,7 @@ export class ThermostatHandler extends BaseHandler {
   }
 
   private currentTemp(): number {
-    const t = this.system.temperature(`${this.body}_temp`);
-    return t === undefined ? 0 : toCelsius(t, this.system.tempUnit);
+    return this.readTemp(`${this.body}_temp`);
   }
 
   private targetTemp(): number {
@@ -188,12 +218,12 @@ export class ThermostatHandler extends BaseHandler {
 
 export class TemperatureSensorHandler extends BaseHandler {
   private readonly svc: Service;
-  private readonly key: 'pool_temp' | 'spa_temp' | 'air_temp';
+  private readonly key: TempKey;
 
   constructor(platform: IAquaLinkPlatform, accessory: PlatformAccessory<AccessoryContext>, system: IaquaSystem) {
     super(platform, accessory, system);
     const { Service: S, Characteristic: C } = platform.api.hap;
-    this.key = (spec(accessory) as { key: 'pool_temp' | 'spa_temp' | 'air_temp' }).key;
+    this.key = (spec(accessory) as { key: TempKey }).key;
     this.svc = this.service(S.TemperatureSensor, accessory.displayName);
     this.svc
       .getCharacteristic(C.CurrentTemperature)
@@ -205,8 +235,7 @@ export class TemperatureSensorHandler extends BaseHandler {
   }
 
   private value(): number {
-    const t = this.system.temperature(this.key);
-    return t === undefined ? 0 : toCelsius(t, this.system.tempUnit);
+    return this.readTemp(this.key);
   }
 
   update(): void {

@@ -182,7 +182,7 @@ export class IAquaLinkPlatform implements DynamicPlatformPlugin {
           this.cached.set(uuid, acc);
           this.log.info(`Added ${name}`);
         } else {
-          acc.context = { serial: system.serial, spec };
+          acc.context = { ...acc.context, serial: system.serial, spec };
           this.attach(acc, system);
           this.api.updatePlatformAccessories([acc]);
         }
