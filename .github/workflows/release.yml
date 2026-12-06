@@ -1,40 +1,60 @@
 name: Release
 
-# Push a tag matching package.json's version (e.g. v0.1.0) to:
-#  1. create the GitHub release, with notes taken from CHANGELOG.md
-#  2. publish that version to npm (skipped until npm access is set up)
+# Releases a version when it lands on main: commit a new "version" in
+# package.json (with its CHANGELOG.md section) and this
+#  1. creates the vX.Y.Z tag and GitHub release, notes taken from CHANGELOG.md
+#  2. publishes that version to npm (skipped until npm access is set up)
+# Pushing a vX.Y.Z tag yourself works too.
 on:
   push:
+    branches: [main]
     tags: ['v*']
+  workflow_dispatch:
+
+concurrency: release
 
 jobs:
   github-release:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      released: ${{ steps.version.outputs.new }}
     steps:
       - uses: actions/checkout@v4
-      - name: Check tag matches package.json
+      - name: Which version?
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           v=$(node -p "require('./package.json').version")
-          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "::error::Tag ${GITHUB_REF_NAME} != package.json v$v"; exit 1; }
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$v" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME != package.json v$v"; exit 1
+          fi
+          if gh release view "v$v" >/dev/null 2>&1; then
+            echo "::notice::v$v is already released; nothing to do."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Extract release notes from CHANGELOG.md
+        if: steps.version.outputs.new == 'true'
         run: |
-          v="${GITHUB_REF_NAME#v}"
+          v=$(node -p "require('./package.json').version")
           # The "## <version>" section, up to the next "## " heading.
           awk -v v="$v" '$0 ~ "^## "v"( |$)" {f=1; next} /^## / && f {exit} f' CHANGELOG.md > notes.md
           [ -s notes.md ] || { echo "::error::No '## $v' section in CHANGELOG.md"; exit 1; }
           cat notes.md
-      - name: Create GitHub release
+      - name: Create tag and GitHub release
+        if: steps.version.outputs.new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            && gh release edit "$GITHUB_REF_NAME" --notes-file notes.md \
-            || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release create "$TAG" --title "$TAG" --notes-file notes.md --target "$GITHUB_SHA"
 
   npm-publish:
     needs: github-release
+    if: needs.github-release.outputs.released == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read

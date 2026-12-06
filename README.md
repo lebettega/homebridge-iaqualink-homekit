@@ -100,11 +100,11 @@ Layout:
 ## Releasing
 
 1. Add a `## X.Y.Z (date)` section at the top of `CHANGELOG.md`.
-2. Bump the version and tag it: `npm version X.Y.Z` (commits `package.json` and creates the `vX.Y.Z` tag).
-3. `git push origin main --follow-tags`
+2. Set `"version": "X.Y.Z"` in `package.json` (or `npm version X.Y.Z --no-git-tag-version`).
+3. Commit both and push to `main`.
 
-The **Release** workflow then creates the GitHub release with the changelog section as its notes, and publishes to
-npm. npm publishing is skipped until either an `NPM_TOKEN` repository secret exists, or npm trusted publishing is set
+The **Release** workflow sees a version with no release yet, creates the `vX.Y.Z` tag and the GitHub release (the
+changelog section becomes the notes), and publishes to npm. npm publishing is skipped until either an `NPM_TOKEN` repository secret exists, or npm trusted publishing is set
 up for `release.yml` and the repository variable `NPM_TRUSTED_PUBLISHING` is `true`.
 
 ## Local alternative: AqualinkD
